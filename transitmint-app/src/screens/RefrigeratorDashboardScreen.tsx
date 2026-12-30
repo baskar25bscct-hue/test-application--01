@@ -9,8 +9,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { NotificationBanner } from '../components/NotificationBanner';
 import { RefrigeratorCard } from '../components/RefrigeratorCard';
 import { RefrigeratorFormModal } from '../components/RefrigeratorFormModal';
+import {
+  AppNotification,
+  buildNotificationFromAlert,
+} from '../services/notificationService';
 import {
   generateSimulatedReading,
   SimulationScenario,
@@ -41,6 +46,7 @@ export function RefrigeratorDashboardScreen({
   const [editingUnit, setEditingUnit] = useState<RefrigeratorUnit | null>(null);
   const [simScenario, setSimScenario] = useState<SimulationScenario>('random');
   const [lastSimMessage, setLastSimMessage] = useState<string | null>(null);
+  const [activeNotification, setActiveNotification] = useState<AppNotification | null>(null);
 
   const handleSimulateSensor = (): void => {
     if (units.length === 0) return;
@@ -53,11 +59,20 @@ export function RefrigeratorDashboardScreen({
 
     if (result.alert) {
       setAlerts((prev) => [result.alert!, ...prev].slice(0, 6));
+      const notif = buildNotificationFromAlert(result.alert);
+      if (notif) setActiveNotification(notif);
     }
 
     setLastSimMessage(
       `${result.updatedUnit.name}: ${result.updatedUnit.currentTempC.toFixed(1)}°C (${result.updatedUnit.status})`
     );
+  };
+
+  const handleTestNotification = (): void => {
+    const sampleAlert = alerts.find((a) => !a.acknowledged) ?? alerts[0];
+    if (!sampleAlert) return;
+    const notif = buildNotificationFromAlert(sampleAlert);
+    if (notif) setActiveNotification(notif);
   };
 
   const handleSaveUnit = (saved: RefrigeratorUnit): void => {
@@ -128,6 +143,10 @@ export function RefrigeratorDashboardScreen({
 
   return (
     <View style={styles.root}>
+      <NotificationBanner
+        notification={activeNotification}
+        onDismiss={() => setActiveNotification(null)}
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -209,6 +228,15 @@ export function RefrigeratorDashboardScreen({
           {lastSimMessage ? (
             <Text style={styles.simFeedback}>Last simulated: {lastSimMessage}</Text>
           ) : null}
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.8}
+            style={styles.testNotifBtn}
+            onPress={handleTestNotification}
+          >
+            <Text style={styles.testNotifText}>🔔 Preview Push Notification</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Alerts Section */}
@@ -798,5 +826,20 @@ const styles = StyleSheet.create({
     color: colors.primary,
     marginTop: spacing.sm,
     fontWeight: '600',
+  },
+  testNotifBtn: {
+    marginTop: spacing.sm + 2,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+  },
+  testNotifText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
 });
