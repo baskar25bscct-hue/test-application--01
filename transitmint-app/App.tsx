@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { SplashScreen } from './src/screens/SplashScreen';
 import { colors, radii, shadow, spacing, typography } from './src/theme/tokens';
+
+type AppStage = 'splash' | 'onboarding' | 'main';
 
 const TAB_PLACEHOLDERS: Record<Exclude<TabKey, 'home'>, { title: string; subtitle: string; tag: string }> = {
   passes: {
@@ -29,7 +33,26 @@ const TAB_PLACEHOLDERS: Record<Exclude<TabKey, 'home'>, { title: string; subtitl
 };
 
 export default function App(): React.JSX.Element {
+  const [stage, setStage] = useState<AppStage>('splash');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+
+  if (stage === 'splash') {
+    return (
+      <View style={styles.splashRoot}>
+        <StatusBar style="light" />
+        <SplashScreen onFinish={() => setStage('onboarding')} />
+      </View>
+    );
+  }
+
+  if (stage === 'onboarding') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="dark" />
+        <OnboardingScreen onComplete={() => setStage('main')} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -43,6 +66,16 @@ export default function App(): React.JSX.Element {
               <Text style={styles.tag}>{TAB_PLACEHOLDERS[activeTab].tag}</Text>
               <Text style={styles.title}>{TAB_PLACEHOLDERS[activeTab].title}</Text>
               <Text style={styles.subtitle}>{TAB_PLACEHOLDERS[activeTab].subtitle}</Text>
+
+              {activeTab === 'profile' && (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={styles.replayButton}
+                  onPress={() => setStage('onboarding')}
+                >
+                  <Text style={styles.replayText}>Replay Onboarding</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         )}
@@ -53,6 +86,10 @@ export default function App(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  splashRoot: {
+    flex: 1,
+    backgroundColor: colors.primaryDark,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -91,5 +128,17 @@ const styles = StyleSheet.create({
   subtitle: {
     ...typography.body,
     color: colors.textSecondary,
+  },
+  replayButton: {
+    marginTop: spacing.lg,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.primaryDark,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radii.pill,
+  },
+  replayText: {
+    ...typography.subhead,
+    color: '#FFFFFF',
   },
 });
