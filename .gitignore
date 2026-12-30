@@ -17,3 +17,10 @@ yarn-error.*
 *.mobileprovision
 *.orig.*
 .env*.local
+
+# Python / FastAPI / SQLite
+__pycache__/
+*.py[cod]
+.venv/
+*.db
+*.sqlite3
