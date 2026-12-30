@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AuthSession, registerAccount } from '../services/authService';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 import {
   evaluatePasswordStrength,
@@ -26,15 +27,9 @@ import {
   validateRegistrationForm,
 } from '../utils/validation';
 
-export interface RegisteredUser {
-  fullName: string;
-  firstName: string;
-  email: string;
-  phone: string;
-}
-
 interface RegisterScreenProps {
-  onRegistered: (user: RegisteredUser) => void;
+  onRegistered: (session: AuthSession) => void;
+  onGoToLogin: () => void;
   onContinueGuest: () => void;
 }
 
@@ -42,6 +37,7 @@ const STRENGTH_COLORS = ['#E2E8F0', '#DC2626', '#D97706', '#0284C7', '#059669'] 
 
 export function RegisterScreen({
   onRegistered,
+  onGoToLogin,
   onContinueGuest,
 }: RegisterScreenProps): React.JSX.Element {
   const [fullName, setFullName] = useState('');
@@ -115,15 +111,22 @@ export function RegisterScreen({
 
     // Clear sensitive password fields immediately after simulated secure registration.
     setTimeout(() => {
+      const regResult = registerAccount({
+        fullName: cleanedName,
+        email: cleanedEmail,
+        phone: cleanedPhone,
+        password,
+      });
       setPassword('');
       setConfirmPassword('');
       setSubmitting(false);
-      onRegistered({
-        fullName: cleanedName,
-        firstName: cleanedName.split(' ')[0] ?? cleanedName,
-        email: cleanedEmail,
-        phone: cleanedPhone,
-      });
+
+      if (!regResult.ok) {
+        setSubmitErrors({ email: regResult.error });
+        return;
+      }
+
+      onRegistered(regResult.session);
     }, 650);
   };
 
@@ -346,6 +349,13 @@ export function RegisterScreen({
               <Text style={styles.submitText}>Create Secure Account</Text>
             )}
           </TouchableOpacity>
+
+          <View style={styles.switchRow}>
+            <Text style={styles.switchPrompt}>Already have an account?</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={onGoToLogin}>
+              <Text style={styles.switchLink}>Sign in</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.securityNote}>
@@ -578,6 +588,22 @@ const styles = StyleSheet.create({
   submitText: {
     ...typography.subhead,
     color: '#FFFFFF',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: spacing.lg,
+  },
+  switchPrompt: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  switchLink: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '800',
   },
   securityNote: {
     flexDirection: 'row',

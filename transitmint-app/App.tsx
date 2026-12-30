@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
-import { RegisteredUser, RegisterScreen } from './src/screens/RegisterScreen';
+import { RegisterScreen } from './src/screens/RegisterScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
+import { AuthSession, logoutSession } from './src/services/authService';
 import { colors, radii, shadow, spacing, typography } from './src/theme/tokens';
 
-type AppStage = 'splash' | 'onboarding' | 'register' | 'main';
+type AppStage = 'splash' | 'onboarding' | 'login' | 'register' | 'main';
 
 const TAB_PLACEHOLDERS: Record<Exclude<TabKey, 'home'>, { title: string; subtitle: string; tag: string }> = {
   passes: {
@@ -36,7 +38,23 @@ const TAB_PLACEHOLDERS: Record<Exclude<TabKey, 'home'>, { title: string; subtitl
 export default function App(): React.JSX.Element {
   const [stage, setStage] = useState<AppStage>('splash');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
-  const [user, setUser] = useState<RegisteredUser | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(null);
+
+  const handleLogout = (): void => {
+    Alert.alert('Log out', 'Are you sure you want to end your current session?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Log out',
+        style: 'destructive',
+        onPress: () => {
+          logoutSession();
+          setSession(null);
+          setActiveTab('home');
+          setStage('login');
+        },
+      },
+    ]);
+  };
 
   if (stage === 'splash') {
     return (
@@ -51,7 +69,26 @@ export default function App(): React.JSX.Element {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar style="dark" />
-        <OnboardingScreen onComplete={() => setStage('register')} />
+        <OnboardingScreen onComplete={() => setStage('login')} />
+      </SafeAreaView>
+    );
+  }
+
+  if (stage === 'login') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="dark" />
+        <LoginScreen
+          onAuthenticated={(authSession) => {
+            setSession(authSession);
+            setStage('main');
+          }}
+          onGoToRegister={() => setStage('register')}
+          onContinueGuest={() => {
+            setSession(null);
+            setStage('main');
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -61,11 +98,15 @@ export default function App(): React.JSX.Element {
       <SafeAreaView style={styles.container}>
         <StatusBar style="dark" />
         <RegisterScreen
-          onRegistered={(newUser) => {
-            setUser(newUser);
+          onRegistered={(authSession) => {
+            setSession(authSession);
             setStage('main');
           }}
-          onContinueGuest={() => setStage('main')}
+          onGoToLogin={() => setStage('login')}
+          onContinueGuest={() => {
+            setSession(null);
+            setStage('main');
+          }}
         />
       </SafeAreaView>
     );
@@ -76,33 +117,46 @@ export default function App(): React.JSX.Element {
       <StatusBar style="dark" />
       <View style={styles.body}>
         {activeTab === 'home' ? (
-          <HomeScreen onNavigate={setActiveTab} userName={user?.firstName} />
+          <HomeScreen onNavigate={setActiveTab} userName={session?.user.firstName} />
         ) : (
           <View style={styles.placeholderWrap}>
             <View style={styles.placeholderCard}>
               <Text style={styles.tag}>{TAB_PLACEHOLDERS[activeTab].tag}</Text>
               <Text style={styles.title}>{TAB_PLACEHOLDERS[activeTab].title}</Text>
               <Text style={styles.subtitle}>
-                {activeTab === 'profile' && user
-                  ? `Signed in as ${user.fullName} (${user.email}).`
+                {activeTab === 'profile' && session
+                  ? `Signed in as ${session.user.fullName} (${session.user.email}). Session active.`
+                  : activeTab === 'profile'
+                  ? 'Browsing as Guest. Sign in to sync your passes and wallet.'
                   : TAB_PLACEHOLDERS[activeTab].subtitle}
               </Text>
 
               {activeTab === 'profile' && (
                 <View style={styles.profileActions}>
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    style={styles.replayButton}
-                    onPress={() => setStage('onboarding')}
-                  >
-                    <Text style={styles.replayText}>Replay Onboarding</Text>
-                  </TouchableOpacity>
+                  {session ? (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      style={styles.logoutButton}
+                      onPress={handleLogout}
+                    >
+                      <Text style={styles.logoutText}>Log Out</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      style={styles.replayButton}
+                      onPress={() => setStage('login')}
+                    >
+                      <Text style={styles.replayText}>Sign In</Text>
+                    </TouchableOpacity>
+                  )}
+
                   <TouchableOpacity
                     activeOpacity={0.85}
                     style={styles.secondaryAction}
-                    onPress={() => setStage('register')}
+                    onPress={() => setStage('onboarding')}
                   >
-                    <Text style={styles.secondaryActionText}>Open Registration</Text>
+                    <Text style={styles.secondaryActionText}>Replay Onboarding</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -174,6 +228,18 @@ const styles = StyleSheet.create({
   replayText: {
     ...typography.subhead,
     color: '#FFFFFF',
+  },
+  logoutButton: {
+    backgroundColor: colors.dangerTint,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radii.pill,
+  },
+  logoutText: {
+    ...typography.subhead,
+    color: colors.danger,
   },
   secondaryAction: {
     backgroundColor: colors.mintSoft,
