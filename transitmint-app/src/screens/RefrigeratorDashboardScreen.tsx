@@ -29,12 +29,18 @@ import {
   TempAlert,
   UnitStatus,
 } from '../data/mockRefrigerators';
+import { TemperatureLog } from '../data/mockTemperatureLogs';
 import { getRoleLabel, hasPermission, UserRole } from '../utils/permissions';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 interface RefrigeratorDashboardScreenProps {
   userName?: string;
   role?: UserRole;
+  units?: RefrigeratorUnit[];
+  alerts?: TempAlert[];
+  onUnitsChange?: React.Dispatch<React.SetStateAction<RefrigeratorUnit[]>>;
+  onAlertsChange?: React.Dispatch<React.SetStateAction<TempAlert[]>>;
+  onLogCreated?: (log: TemperatureLog) => void;
 }
 
 type StatusFilter = 'All' | UnitStatus;
@@ -43,12 +49,21 @@ type DoorFilter = 'All' | 'Open' | 'Closed';
 export function RefrigeratorDashboardScreen({
   userName,
   role = 'user',
+  units: controlledUnits,
+  alerts: controlledAlerts,
+  onUnitsChange,
+  onAlertsChange,
+  onLogCreated,
 }: RefrigeratorDashboardScreenProps): React.JSX.Element {
   const canManageUnits = hasPermission(role, 'manage_refrigerators');
   const canDeleteUnits = hasPermission(role, 'delete_refrigerators');
   const canSimulate = hasPermission(role, 'simulate_sensors');
-  const [units, setUnits] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
-  const [alerts, setAlerts] = useState<TempAlert[]>(INITIAL_ALERTS);
+  const [localUnits, setLocalUnits] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
+  const [localAlerts, setLocalAlerts] = useState<TempAlert[]>(INITIAL_ALERTS);
+  const units = controlledUnits ?? localUnits;
+  const setUnits = onUnitsChange ?? setLocalUnits;
+  const alerts = controlledAlerts ?? localAlerts;
+  const setAlerts = onAlertsChange ?? setLocalAlerts;
   const [filter, setFilter] = useState<StatusFilter>('All');
   const [doorFilter, setDoorFilter] = useState<DoorFilter>('All');
   const [unitSearch, setUnitSearch] = useState('');
@@ -73,6 +88,8 @@ export function RefrigeratorDashboardScreen({
       const notif = buildNotificationFromAlert(result.alert);
       if (notif) setActiveNotification(notif);
     }
+
+    onLogCreated?.(result.logEntry);
 
     setLastSimMessage(
       `${result.updatedUnit.name}: ${result.updatedUnit.currentTempC.toFixed(1)}°C (${result.updatedUnit.status})`

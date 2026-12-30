@@ -3,7 +3,13 @@ import { StatusBar } from 'expo-status-bar';
 import { Alert, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ActivityLogModal } from './src/components/ActivityLogModal';
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
-import { HomeScreen } from './src/screens/HomeScreen';
+import {
+  INITIAL_ALERTS,
+  INITIAL_REFRIGERATORS,
+  RefrigeratorUnit,
+  TempAlert,
+} from './src/data/mockRefrigerators';
+import { INITIAL_TEMP_LOGS, TemperatureLog } from './src/data/mockTemperatureLogs';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { RefrigeratorDashboardScreen } from './src/screens/RefrigeratorDashboardScreen';
@@ -46,6 +52,40 @@ export default function App(): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [session, setSession] = useState<AuthSession | null>(null);
   const [activityModalVisible, setActivityModalVisible] = useState(false);
+  const [units, setUnits] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
+  const [alerts, setAlerts] = useState<TempAlert[]>(INITIAL_ALERTS);
+  const [logs, setLogs] = useState<TemperatureLog[]>(INITIAL_TEMP_LOGS);
+
+  const handleAddTemperatureLog = (newLog: TemperatureLog): void => {
+    setLogs((prev) => [newLog, ...prev]);
+
+    setUnits((prev) =>
+      prev.map((unit) =>
+        unit.id === newLog.unitId
+          ? {
+              ...unit,
+              currentTempC: newLog.temperatureC,
+              status: newLog.status,
+              lastUpdated: 'Just now',
+              recentTempsC: [...unit.recentTempsC.slice(-5), newLog.temperatureC],
+            }
+          : unit
+      )
+    );
+
+    if (newLog.status === 'Warning' || newLog.status === 'Critical') {
+      const flaggedAlert: TempAlert = {
+        id: `al-log-${Date.now()}`,
+        unitId: newLog.unitId,
+        unitName: newLog.unitName,
+        severity: newLog.status === 'Critical' ? 'Critical' : 'Warning',
+        message: `Logged ${newLog.temperatureC.toFixed(1)}°C — ${newLog.notes}`,
+        timeAgo: 'Just now',
+        acknowledged: false,
+      };
+      setAlerts((prev) => [flaggedAlert, ...prev].slice(0, 10));
+    }
+  };
 
   const handleLogout = (): void => {
     Alert.alert('Log out', 'Are you sure you want to end your current session?', [
@@ -130,24 +170,31 @@ export default function App(): React.JSX.Element {
           <RefrigeratorDashboardScreen
             userName={session?.user.firstName}
             role={activeRole}
+            units={units}
+            alerts={alerts}
+            onUnitsChange={setUnits}
+            onAlertsChange={setAlerts}
+            onLogCreated={(log) => setLogs((prev) => [log, ...prev])}
           />
         ) : activeTab === 'passes' ? (
-          <TemperatureLogScreen />
+          <TemperatureLogScreen
+            units={units}
+            logs={logs}
+            onAddLog={handleAddTemperatureLog}
+          />
         ) : activeTab === 'routes' ? (
           <SafetyRulesScreen role={activeRole} />
         ) : activeTab === 'wallet' ? (
-          <TemperatureHistoryScreen />
+          <TemperatureHistoryScreen units={units} logs={logs} />
         ) : (
           <View style={styles.placeholderWrap}>
             <View style={styles.placeholderCard}>
               <Text style={styles.tag}>{TAB_PLACEHOLDERS[activeTab].tag}</Text>
               <Text style={styles.title}>{TAB_PLACEHOLDERS[activeTab].title}</Text>
               <Text style={styles.subtitle}>
-                {activeTab === 'profile' && session
+                {session
                   ? `${session.user.fullName} (${session.user.email})\nRole: ${getRoleLabel(activeRole)}\n\n${getPermissionSummary(activeRole)}`
-                  : activeTab === 'profile'
-                  ? `Browsing as Guest (${getRoleLabel('user')}).\n\n${getPermissionSummary('user')}`
-                  : TAB_PLACEHOLDERS[activeTab].subtitle}
+                  : `Browsing as Guest (${getRoleLabel('user')}).\n\n${getPermissionSummary('user')}`}
               </Text>
 
               {activeTab === 'profile' && (

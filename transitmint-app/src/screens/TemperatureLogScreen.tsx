@@ -2,10 +2,20 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { TemperatureLogModal } from '../components/TemperatureLogModal';
 import { UnsafeTempWarningBanner } from '../components/UnsafeTempWarningBanner';
-import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
+import {
+  INITIAL_REFRIGERATORS,
+  RefrigeratorUnit,
+  UnitStatus,
+} from '../data/mockRefrigerators';
 import { INITIAL_TEMP_LOGS, TemperatureLog } from '../data/mockTemperatureLogs';
 import { recordActivity } from '../services/activityLogger';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
+
+interface TemperatureLogScreenProps {
+  units?: RefrigeratorUnit[];
+  logs?: TemperatureLog[];
+  onAddLog?: (log: TemperatureLog) => void;
+}
 
 function getStatusColors(status: UnitStatus): { bg: string; fg: string } {
   switch (status) {
@@ -18,8 +28,13 @@ function getStatusColors(status: UnitStatus): { bg: string; fg: string } {
   }
 }
 
-export function TemperatureLogScreen(): React.JSX.Element {
-  const [logs, setLogs] = useState<TemperatureLog[]>(INITIAL_TEMP_LOGS);
+export function TemperatureLogScreen({
+  units = INITIAL_REFRIGERATORS,
+  logs: controlledLogs,
+  onAddLog,
+}: TemperatureLogScreenProps): React.JSX.Element {
+  const [localLogs, setLocalLogs] = useState<TemperatureLog[]>(INITIAL_TEMP_LOGS);
+  const logs = controlledLogs ?? localLogs;
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'All' | UnitStatus>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -56,10 +71,14 @@ export function TemperatureLogScreen(): React.JSX.Element {
   );
 
   const handleSaveLog = (newLog: TemperatureLog): void => {
-    setLogs((prev) => [newLog, ...prev]);
+    if (onAddLog) {
+      onAddLog(newLog);
+    } else {
+      setLocalLogs((prev) => [newLog, ...prev]);
+    }
     recordActivity({
       category: 'temperature',
-      action: 'Temperature Logged',
+      action: newLog.status === 'Normal' ? 'Temperature Logged' : `Risk Flagged (${newLog.status})`,
       details: `${newLog.unitName}: ${newLog.temperatureC.toFixed(1)}°C (${newLog.status}) at ${newLog.recordedDate} ${newLog.recordedTime}.`,
     });
   };
@@ -153,7 +172,7 @@ export function TemperatureLogScreen(): React.JSX.Element {
               All Units ({logs.length})
             </Text>
           </TouchableOpacity>
-          {INITIAL_REFRIGERATORS.map((unit) => {
+          {units.map((unit) => {
             const active = unitFilter === unit.id;
             return (
               <TouchableOpacity
@@ -211,7 +230,7 @@ export function TemperatureLogScreen(): React.JSX.Element {
 
       <TemperatureLogModal
         visible={modalVisible}
-        units={INITIAL_REFRIGERATORS}
+        units={units}
         onClose={() => setModalVisible(false)}
         onSave={handleSaveLog}
       />

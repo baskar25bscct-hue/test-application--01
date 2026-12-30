@@ -10,7 +10,11 @@ import {
 import { ExcelReportModal } from '../components/ExcelReportModal';
 import { PdfReportModal } from '../components/PdfReportModal';
 import { TemperatureTrendChart } from '../components/TemperatureTrendChart';
-import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
+import {
+  INITIAL_REFRIGERATORS,
+  RefrigeratorUnit,
+  UnitStatus,
+} from '../data/mockRefrigerators';
 import {
   formatCurrentDate,
   INITIAL_TEMP_LOGS,
@@ -21,6 +25,11 @@ import { computeTrendSummary } from '../utils/trendAnalysis';
 
 type StatusFilter = 'All' | UnitStatus;
 type DateFilter = 'all' | 'today' | '7days';
+
+interface TemperatureHistoryScreenProps {
+  units?: RefrigeratorUnit[];
+  logs?: TemperatureLog[];
+}
 
 function getStatusBadge(status: UnitStatus): { bg: string; fg: string } {
   switch (status) {
@@ -33,7 +42,10 @@ function getStatusBadge(status: UnitStatus): { bg: string; fg: string } {
   }
 }
 
-export function TemperatureHistoryScreen(): React.JSX.Element {
+export function TemperatureHistoryScreen({
+  units = INITIAL_REFRIGERATORS,
+  logs = INITIAL_TEMP_LOGS,
+}: TemperatureHistoryScreenProps): React.JSX.Element {
   const [search, setSearch] = useState('');
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
@@ -48,7 +60,7 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
     const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
     const query = search.trim().toLowerCase();
 
-    return INITIAL_TEMP_LOGS.filter((log) => {
+    return logs.filter((log) => {
       if (unitFilter !== 'all' && log.unitId !== unitFilter) return false;
       if (statusFilter !== 'All' && log.status !== statusFilter) return false;
 
@@ -67,7 +79,7 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
 
       return true;
     }).sort((a, b) => b.createdAt - a.createdAt);
-  }, [dateFilter, search, statusFilter, todayStr, unitFilter]);
+  }, [dateFilter, logs, search, statusFilter, todayStr, unitFilter]);
 
   const stats = useMemo(() => {
     if (filteredLogs.length === 0) {
@@ -213,7 +225,7 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
               All Units
             </Text>
           </TouchableOpacity>
-          {INITIAL_REFRIGERATORS.map((u) => {
+          {units.map((u) => {
             const active = unitFilter === u.id;
             return (
               <TouchableOpacity
