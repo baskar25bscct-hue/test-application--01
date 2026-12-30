@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -18,6 +19,7 @@ import {
   TemperatureLog,
 } from '../data/mockTemperatureLogs';
 import { classifyTemperature, inferRuleForUnit } from '../utils/safetyRules';
+import { UnsafeTempWarningBanner } from './UnsafeTempWarningBanner';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 interface TemperatureLogModalProps {
@@ -53,6 +55,32 @@ export function TemperatureLogModal({
 
   const selectedUnit = units.find((u) => u.id === selectedUnitId);
 
+  const liveClassification = useMemo(() => {
+    if (!selectedUnit || temperature.trim() === '') return null;
+    const tempVal = Number(temperature);
+    if (Number.isNaN(tempVal)) return null;
+    return classifyTemperature(tempVal, inferRuleForUnit(selectedUnit.name));
+  }, [selectedUnit, temperature]);
+
+  const commitSave = (tempVal: number): void => {
+    if (!selectedUnit) return;
+    const safetyRule = inferRuleForUnit(selectedUnit.name);
+    const classification = classifyTemperature(tempVal, safetyRule);
+
+    onSave({
+      id: `log-${Date.now()}`,
+      unitId: selectedUnit.id,
+      unitName: selectedUnit.name,
+      temperatureC: tempVal,
+      recordedDate: date.trim(),
+      recordedTime: time.trim(),
+      notes: notes.trim() || `${classification.zoneLabel} (${classification.ruleLabel}).`,
+      status: classification.status,
+      createdAt: Date.now(),
+    });
+    onClose();
+  };
+
   const handleSave = (): void => {
     if (!selectedUnit) {
       setError('Please select a refrigerator unit.');
@@ -73,21 +101,28 @@ export function TemperatureLogModal({
       return;
     }
 
-    const safetyRule = inferRuleForUnit(selectedUnit.name);
-    const classification = classifyTemperature(tempVal, safetyRule);
+    const classification = classifyTemperature(
+      tempVal,
+      inferRuleForUnit(selectedUnit.name)
+    );
 
-    onSave({
-      id: `log-${Date.now()}`,
-      unitId: selectedUnit.id,
-      unitName: selectedUnit.name,
-      temperatureC: tempVal,
-      recordedDate: date.trim(),
-      recordedTime: time.trim(),
-      notes: notes.trim() || `${classification.zoneLabel} (${classification.ruleLabel}).`,
-      status: classification.status,
-      createdAt: Date.now(),
-    });
-    onClose();
+    if (classification.status === 'Critical') {
+      Alert.alert(
+        'Unsafe Temperature Detected',
+        `${tempVal.toFixed(1)}°C is in the ${classification.zoneLabel}. ${classification.reason}\n\nSave this reading and flag for immediate action?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Save & Flag',
+            style: 'destructive',
+            onPress: () => commitSave(tempVal),
+          },
+        ]
+      );
+      return;
+    }
+
+    commitSave(tempVal);
   };
 
   return (
@@ -153,6 +188,18 @@ export function TemperatureLogModal({
               keyboardType="numbers-and-punctuation"
               style={styles.input}
             />
+
+            {liveClassification && liveClassification.status !== 'Normal' ? (
+              <UnsafeTempWarningBanner
+                status={liveClassification.status}
+                title={
+                  liveClassification.status === 'Critical'
+                    ? `Unsafe: ${liveClassification.zoneLabel}`
+                    : `Warning: ${liveClassification.zoneLabel}`
+                }
+                reason={liveClassification.reason}
+              />
+            ) : null}
 
             <View style={styles.row}>
               <View style={styles.col}>

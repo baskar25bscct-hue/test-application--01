@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { TemperatureLogModal } from '../components/TemperatureLogModal';
+import { UnsafeTempWarningBanner } from '../components/UnsafeTempWarningBanner';
 import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
 import { INITIAL_TEMP_LOGS, TemperatureLog } from '../data/mockTemperatureLogs';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
@@ -27,6 +28,15 @@ export function TemperatureLogScreen(): React.JSX.Element {
     return [...list].sort((a, b) => b.createdAt - a.createdAt);
   }, [logs, unitFilter]);
 
+  const unsafeCount = useMemo(
+    () => logs.filter((l) => l.status === 'Critical' || l.status === 'Warning').length,
+    [logs]
+  );
+  const criticalCount = useMemo(
+    () => logs.filter((l) => l.status === 'Critical').length,
+    [logs]
+  );
+
   const handleSaveLog = (newLog: TemperatureLog): void => {
     setLogs((prev) => [newLog, ...prev]);
   };
@@ -48,6 +58,18 @@ export function TemperatureLogScreen(): React.JSX.Element {
             <Text style={styles.addBtnText}>+ Log Temp</Text>
           </TouchableOpacity>
         </View>
+
+        {unsafeCount > 0 ? (
+          <UnsafeTempWarningBanner
+            status={criticalCount > 0 ? 'Critical' : 'Warning'}
+            title={
+              criticalCount > 0
+                ? `${criticalCount} Critical & ${unsafeCount - criticalCount} Warning reading(s)`
+                : `${unsafeCount} Warning temperature reading(s)`
+            }
+            reason="Review flagged entries below to verify corrective actions were taken."
+          />
+        ) : null}
 
         <ScrollView
           horizontal
