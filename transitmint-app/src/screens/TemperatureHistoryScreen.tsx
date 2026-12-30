@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ExcelReportModal } from '../components/ExcelReportModal';
 import { PdfReportModal } from '../components/PdfReportModal';
 import { TemperatureTrendChart } from '../components/TemperatureTrendChart';
 import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
@@ -38,6 +39,7 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [reportModalVisible, setReportModalVisible] = useState(false);
+  const [excelModalVisible, setExcelModalVisible] = useState(false);
 
   const todayStr = useMemo(() => formatCurrentDate(), []);
 
@@ -109,6 +111,13 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
             <Text style={styles.title}>Temperature History</Text>
           </View>
           <View style={styles.headerActions}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.excelBtn}
+              onPress={() => setExcelModalVisible(true)}
+            >
+              <Text style={styles.pdfText}>Excel</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.pdfBtn}
@@ -279,6 +288,11 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
         logs={filteredLogs}
         onClose={() => setReportModalVisible(false)}
       />
+      <ExcelReportModal
+        visible={excelModalVisible}
+        logs={filteredLogs}
+        onClose={() => setExcelModalVisible(false)}
+      />
     </View>
   );
 }
@@ -337,6 +351,12 @@ const styles = StyleSheet.create({
   },
   pdfBtn: {
     backgroundColor: colors.primaryDark,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+  },
+  excelBtn: {
+    backgroundColor: colors.accentBlue,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radii.pill,
