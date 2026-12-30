@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -9,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { RefrigeratorCard } from '../components/RefrigeratorCard';
+import { RefrigeratorFormModal } from '../components/RefrigeratorFormModal';
 import {
   INITIAL_ALERTS,
   INITIAL_REFRIGERATORS,
@@ -27,10 +29,52 @@ type StatusFilter = 'All' | UnitStatus;
 export function RefrigeratorDashboardScreen({
   userName,
 }: RefrigeratorDashboardScreenProps): React.JSX.Element {
-  const [units] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
+  const [units, setUnits] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
   const [alerts, setAlerts] = useState<TempAlert[]>(INITIAL_ALERTS);
   const [filter, setFilter] = useState<StatusFilter>('All');
   const [selectedUnit, setSelectedUnit] = useState<RefrigeratorUnit | null>(null);
+  const [formVisible, setFormVisible] = useState(false);
+  const [editingUnit, setEditingUnit] = useState<RefrigeratorUnit | null>(null);
+
+  const handleSaveUnit = (saved: RefrigeratorUnit): void => {
+    setUnits((prev) => {
+      const exists = prev.some((u) => u.id === saved.id);
+      return exists ? prev.map((u) => (u.id === saved.id ? saved : u)) : [saved, ...prev];
+    });
+    if (selectedUnit?.id === saved.id) {
+      setSelectedUnit(saved);
+    }
+  };
+
+  const handleDeleteUnit = (unit: RefrigeratorUnit): void => {
+    Alert.alert(
+      'Delete Refrigerator',
+      `Remove "${unit.name}" and its alerts from the dashboard?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            setUnits((prev) => prev.filter((u) => u.id !== unit.id));
+            setAlerts((prev) => prev.filter((a) => a.unitId !== unit.id));
+            setSelectedUnit(null);
+          },
+        },
+      ]
+    );
+  };
+
+  const openAddModal = (): void => {
+    setEditingUnit(null);
+    setFormVisible(true);
+  };
+
+  const openEditModal = (unit: RefrigeratorUnit): void => {
+    setSelectedUnit(null);
+    setEditingUnit(unit);
+    setFormVisible(true);
+  };
 
   const activeAlertCount = useMemo(
     () => alerts.filter((a) => !a.acknowledged).length,
@@ -166,7 +210,14 @@ export function RefrigeratorDashboardScreen({
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Refrigerator Units</Text>
-            <Text style={styles.sectionCount}>{filteredUnits.length} shown</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.85}
+              style={styles.addBtn}
+              onPress={openAddModal}
+            >
+              <Text style={styles.addBtnText}>+ Add Unit</Text>
+            </TouchableOpacity>
           </View>
 
           <ScrollView
@@ -193,13 +244,20 @@ export function RefrigeratorDashboardScreen({
           </ScrollView>
 
           <View style={styles.unitsList}>
-            {filteredUnits.map((unit) => (
-              <RefrigeratorCard
-                key={unit.id}
-                unit={unit}
-                onPress={setSelectedUnit}
-              />
-            ))}
+            {filteredUnits.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>No refrigerators match "{filter}"</Text>
+                <Text style={styles.emptySub}>Try switching the filter or add a new unit.</Text>
+              </View>
+            ) : (
+              filteredUnits.map((unit) => (
+                <RefrigeratorCard
+                  key={unit.id}
+                  unit={unit}
+                  onPress={setSelectedUnit}
+                />
+              ))
+            )}
           </View>
         </View>
       </ScrollView>
@@ -231,6 +289,23 @@ export function RefrigeratorDashboardScreen({
                 ))}
               </View>
 
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={styles.editBtn}
+                  onPress={() => openEditModal(selectedUnit)}
+                >
+                  <Text style={styles.editBtnText}>Edit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={styles.deleteBtn}
+                  onPress={() => handleDeleteUnit(selectedUnit)}
+                >
+                  <Text style={styles.deleteBtnText}>Delete</Text>
+                </TouchableOpacity>
+              </View>
+
               <TouchableOpacity
                 activeOpacity={0.85}
                 style={styles.closeBtn}
@@ -242,6 +317,13 @@ export function RefrigeratorDashboardScreen({
           ) : null}
         </Pressable>
       </Modal>
+
+      <RefrigeratorFormModal
+        visible={formVisible}
+        initialUnit={editingUnit}
+        onClose={() => setFormVisible(false)}
+        onSave={handleSaveUnit}
+      />
     </View>
   );
 }
@@ -525,5 +607,64 @@ const styles = StyleSheet.create({
   closeBtnText: {
     ...typography.subhead,
     color: '#FFFFFF',
+  },
+  addBtn: {
+    backgroundColor: colors.primaryDark,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+  },
+  addBtnText: {
+    ...typography.caption,
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  emptyCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    ...typography.subhead,
+    color: colors.textPrimary,
+    marginBottom: 4,
+  },
+  emptySub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.sm + 2,
+  },
+  editBtn: {
+    flex: 1,
+    backgroundColor: colors.mintSoft,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+  },
+  editBtnText: {
+    ...typography.subhead,
+    color: colors.primaryDark,
+  },
+  deleteBtn: {
+    flex: 1,
+    backgroundColor: colors.dangerTint,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+  },
+  deleteBtnText: {
+    ...typography.subhead,
+    color: colors.danger,
   },
 });
