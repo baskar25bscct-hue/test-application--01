@@ -16,6 +16,7 @@ import {
   AppNotification,
   buildNotificationFromAlert,
 } from '../services/notificationService';
+import { recordActivity } from '../services/activityLogger';
 import {
   generateSimulatedReading,
   SimulationScenario,
@@ -76,13 +77,19 @@ export function RefrigeratorDashboardScreen({
   };
 
   const handleSaveUnit = (saved: RefrigeratorUnit): void => {
-    setUnits((prev) => {
-      const exists = prev.some((u) => u.id === saved.id);
-      return exists ? prev.map((u) => (u.id === saved.id ? saved : u)) : [saved, ...prev];
-    });
+    const exists = units.some((u) => u.id === saved.id);
+    setUnits((prev) =>
+      exists ? prev.map((u) => (u.id === saved.id ? saved : u)) : [saved, ...prev]
+    );
     if (selectedUnit?.id === saved.id) {
       setSelectedUnit(saved);
     }
+    recordActivity({
+      category: 'refrigerator',
+      action: exists ? 'Refrigerator Updated' : 'Refrigerator Added',
+      details: `${saved.name} (${saved.location}) • ${saved.currentTempC.toFixed(1)}°C [${saved.status}].`,
+      actor: userName ?? 'User',
+    });
   };
 
   const handleDeleteUnit = (unit: RefrigeratorUnit): void => {
@@ -98,6 +105,12 @@ export function RefrigeratorDashboardScreen({
             setUnits((prev) => prev.filter((u) => u.id !== unit.id));
             setAlerts((prev) => prev.filter((a) => a.unitId !== unit.id));
             setSelectedUnit(null);
+            recordActivity({
+              category: 'refrigerator',
+              action: 'Refrigerator Deleted',
+              details: `Removed ${unit.name} (${unit.location}).`,
+              actor: userName ?? 'User',
+            });
           },
         },
       ]
@@ -136,9 +149,18 @@ export function RefrigeratorDashboardScreen({
   );
 
   const acknowledgeAlert = (id: string): void => {
+    const target = alerts.find((a) => a.id === id);
     setAlerts((prev) =>
       prev.map((a) => (a.id === id ? { ...a, acknowledged: true } : a))
     );
+    if (target) {
+      recordActivity({
+        category: 'alert',
+        action: 'Alert Acknowledged',
+        details: `${target.severity} alert on ${target.unitName} acknowledged.`,
+        actor: userName ?? 'User',
+      });
+    }
   };
 
   return (

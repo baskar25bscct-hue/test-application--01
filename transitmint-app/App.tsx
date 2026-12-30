@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Alert, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityLogModal } from './src/components/ActivityLogModal';
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
@@ -43,6 +44,7 @@ export default function App(): React.JSX.Element {
   const [stage, setStage] = useState<AppStage>('splash');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [activityModalVisible, setActivityModalVisible] = useState(false);
 
   const handleLogout = (): void => {
     Alert.alert('Log out', 'Are you sure you want to end your current session?', [
@@ -164,6 +166,14 @@ export default function App(): React.JSX.Element {
                   <TouchableOpacity
                     activeOpacity={0.85}
                     style={styles.secondaryAction}
+                    onPress={() => setActivityModalVisible(true)}
+                  >
+                    <Text style={styles.secondaryActionText}>View Activity Log</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    style={styles.secondaryAction}
                     onPress={() => setStage('onboarding')}
                   >
                     <Text style={styles.secondaryActionText}>Replay Onboarding</Text>
@@ -175,6 +185,10 @@ export default function App(): React.JSX.Element {
         )}
       </View>
       <BottomTabBar activeTab={activeTab} onSelect={setActiveTab} />
+      <ActivityLogModal
+        visible={activityModalVisible}
+        onClose={() => setActivityModalVisible(false)}
+      />
     </SafeAreaView>
   );
 }

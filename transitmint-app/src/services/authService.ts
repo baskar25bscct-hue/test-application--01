@@ -1,4 +1,5 @@
 import { sanitizeEmail, sanitizePhone } from '../utils/validation';
+import { recordActivity } from './activityLogger';
 
 export interface AuthUser {
   id: string;
@@ -129,6 +130,12 @@ export function registerAccount(input: {
 
   failedAttempts = 0;
   lockedUntil = 0;
+  recordActivity({
+    category: 'auth',
+    action: 'User Registered',
+    details: `Created account for ${user.fullName} (${user.email}).`,
+    actor: user.fullName,
+  });
   return { ok: true, session: createSession(user) };
 }
 
@@ -167,9 +174,23 @@ export function loginAccount(
 
   failedAttempts = 0;
   lockedUntil = 0;
+  recordActivity({
+    category: 'auth',
+    action: 'User Signed In',
+    details: `Authenticated session started for ${record.user.email}.`,
+    actor: record.user.fullName,
+  });
   return { ok: true, session: createSession(record.user) };
 }
 
 export function logoutSession(): void {
+  const actor = activeSession?.user.fullName ?? 'User';
+  const email = activeSession?.user.email ?? 'unknown';
   activeSession = null;
+  recordActivity({
+    category: 'auth',
+    action: 'User Signed Out',
+    details: `Ended session for ${email}.`,
+    actor,
+  });
 }

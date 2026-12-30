@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { recordActivity } from '../services/activityLogger';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 import {
   classifyTemperature,
@@ -30,6 +31,11 @@ export function SafetyRulesScreen(): React.JSX.Element {
     setRules((prev) =>
       prev.map((rule) => (rule.id === id ? { ...rule, [field]: parsed } : rule))
     );
+    recordActivity({
+      category: 'safety',
+      action: 'Safety Rule Updated',
+      details: `Set ${id}.${field} = ${parsed}°C.`,
+    });
   };
 
   const selectedTestRule =

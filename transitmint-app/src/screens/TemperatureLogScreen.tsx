@@ -4,6 +4,7 @@ import { TemperatureLogModal } from '../components/TemperatureLogModal';
 import { UnsafeTempWarningBanner } from '../components/UnsafeTempWarningBanner';
 import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
 import { INITIAL_TEMP_LOGS, TemperatureLog } from '../data/mockTemperatureLogs';
+import { recordActivity } from '../services/activityLogger';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 function getStatusColors(status: UnitStatus): { bg: string; fg: string } {
@@ -39,6 +40,11 @@ export function TemperatureLogScreen(): React.JSX.Element {
 
   const handleSaveLog = (newLog: TemperatureLog): void => {
     setLogs((prev) => [newLog, ...prev]);
+    recordActivity({
+      category: 'temperature',
+      action: 'Temperature Logged',
+      details: `${newLog.unitName}: ${newLog.temperatureC.toFixed(1)}°C (${newLog.status}) at ${newLog.recordedDate} ${newLog.recordedTime}.`,
+    });
   };
 
   return (
