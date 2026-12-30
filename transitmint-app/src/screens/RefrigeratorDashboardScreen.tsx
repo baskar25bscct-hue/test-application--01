@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -35,6 +36,7 @@ interface RefrigeratorDashboardScreenProps {
 }
 
 type StatusFilter = 'All' | UnitStatus;
+type DoorFilter = 'All' | 'Open' | 'Closed';
 
 export function RefrigeratorDashboardScreen({
   userName,
@@ -42,6 +44,8 @@ export function RefrigeratorDashboardScreen({
   const [units, setUnits] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
   const [alerts, setAlerts] = useState<TempAlert[]>(INITIAL_ALERTS);
   const [filter, setFilter] = useState<StatusFilter>('All');
+  const [doorFilter, setDoorFilter] = useState<DoorFilter>('All');
+  const [unitSearch, setUnitSearch] = useState('');
   const [selectedUnit, setSelectedUnit] = useState<RefrigeratorUnit | null>(null);
   const [formVisible, setFormVisible] = useState(false);
   const [editingUnit, setEditingUnit] = useState<RefrigeratorUnit | null>(null);
@@ -143,10 +147,29 @@ export function RefrigeratorDashboardScreen({
     return sum / Math.max(1, units.length);
   }, [units]);
 
-  const filteredUnits = useMemo(
-    () => (filter === 'All' ? units : units.filter((u) => u.status === filter)),
-    [filter, units]
-  );
+  const filteredUnits = useMemo(() => {
+    const query = unitSearch.trim().toLowerCase();
+    return units.filter((u) => {
+      if (filter !== 'All' && u.status !== filter) return false;
+      if (doorFilter !== 'All' && u.doorStatus !== doorFilter) return false;
+      if (query) {
+        const matchName = u.name.toLowerCase().includes(query);
+        const matchLocation = u.location.toLowerCase().includes(query);
+        const matchId = u.id.toLowerCase().includes(query);
+        if (!matchName && !matchLocation && !matchId) return false;
+      }
+      return true;
+    });
+  }, [doorFilter, filter, unitSearch, units]);
+
+  const hasUnitFilters =
+    filter !== 'All' || doorFilter !== 'All' || unitSearch.trim() !== '';
+
+  const resetUnitFilters = (): void => {
+    setFilter('All');
+    setDoorFilter('All');
+    setUnitSearch('');
+  };
 
   const acknowledgeAlert = (id: string): void => {
     const target = alerts.find((a) => a.id === id);
@@ -334,6 +357,25 @@ export function RefrigeratorDashboardScreen({
             </TouchableOpacity>
           </View>
 
+          <View style={styles.searchBarRow}>
+            <TextInput
+              value={unitSearch}
+              onChangeText={setUnitSearch}
+              placeholder="Search refrigerators by name or location..."
+              placeholderTextColor={colors.textMuted}
+              style={styles.searchInput}
+            />
+            {hasUnitFilters ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.clearFilterBtn}
+                onPress={resetUnitFilters}
+              >
+                <Text style={styles.clearFilterText}>Clear</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -351,6 +393,22 @@ export function RefrigeratorDashboardScreen({
                 >
                   <Text style={[styles.filterText, active && styles.filterTextActive]}>
                     {item}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            {(['Open', 'Closed'] as DoorFilter[]).map((door) => {
+              const active = doorFilter === door;
+              return (
+                <TouchableOpacity
+                  key={`door-${door}`}
+                  accessibilityRole="button"
+                  activeOpacity={0.8}
+                  style={[styles.filterChip, active && styles.doorFilterActive]}
+                  onPress={() => setDoorFilter(active ? 'All' : door)}
+                >
+                  <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                    Door: {door}
                   </Text>
                 </TouchableOpacity>
               );
@@ -643,6 +701,40 @@ const styles = StyleSheet.create({
   filterChipActive: {
     backgroundColor: colors.primaryDark,
     borderColor: colors.primaryDark,
+  },
+  doorFilterActive: {
+    backgroundColor: colors.accentBlue,
+    borderColor: colors.accentBlue,
+  },
+  searchBarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm + 2,
+  },
+  searchInput: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 1,
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  clearFilterBtn: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 1,
+    borderRadius: radii.lg,
+  },
+  clearFilterText: {
+    ...typography.caption,
+    color: colors.primaryDark,
+    fontWeight: '700',
   },
   filterText: {
     ...typography.caption,

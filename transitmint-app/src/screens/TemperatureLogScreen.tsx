@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { TemperatureLogModal } from '../components/TemperatureLogModal';
 import { UnsafeTempWarningBanner } from '../components/UnsafeTempWarningBanner';
 import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
@@ -21,13 +21,30 @@ function getStatusColors(status: UnitStatus): { bg: string; fg: string } {
 export function TemperatureLogScreen(): React.JSX.Element {
   const [logs, setLogs] = useState<TemperatureLog[]>(INITIAL_TEMP_LOGS);
   const [unitFilter, setUnitFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'All' | UnitStatus>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
 
   const filteredLogs = useMemo(() => {
-    const list =
-      unitFilter === 'all' ? logs : logs.filter((l) => l.unitId === unitFilter);
+    const query = searchQuery.trim().toLowerCase();
+    const list = logs.filter((l) => {
+      if (unitFilter !== 'all' && l.unitId !== unitFilter) return false;
+      if (statusFilter !== 'All' && l.status !== statusFilter) return false;
+      if (query) {
+        const hit =
+          l.unitName.toLowerCase().includes(query) ||
+          l.notes.toLowerCase().includes(query) ||
+          l.recordedDate.includes(query) ||
+          l.recordedTime.includes(query);
+        if (!hit) return false;
+      }
+      return true;
+    });
     return [...list].sort((a, b) => b.createdAt - a.createdAt);
-  }, [logs, unitFilter]);
+  }, [logs, searchQuery, statusFilter, unitFilter]);
+
+  const hasFilters =
+    unitFilter !== 'all' || statusFilter !== 'All' || searchQuery.trim() !== '';
 
   const unsafeCount = useMemo(
     () => logs.filter((l) => l.status === 'Critical' || l.status === 'Warning').length,
@@ -76,6 +93,51 @@ export function TemperatureLogScreen(): React.JSX.Element {
             reason="Review flagged entries below to verify corrective actions were taken."
           />
         ) : null}
+
+        <View style={styles.searchRow}>
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search readings, units, or notes..."
+            placeholderTextColor={colors.textMuted}
+            style={styles.searchInput}
+          />
+          {hasFilters ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.clearBtn}
+              onPress={() => {
+                setUnitFilter('all');
+                setStatusFilter('All');
+                setSearchQuery('');
+              }}
+            >
+              <Text style={styles.clearText}>Clear</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {(['All', 'Normal', 'Warning', 'Critical'] as ('All' | UnitStatus)[]).map((st) => {
+            const active = statusFilter === st;
+            return (
+              <TouchableOpacity
+                key={st}
+                activeOpacity={0.8}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                onPress={() => setStatusFilter(st)}
+              >
+                <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                  {st}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
         <ScrollView
           horizontal
@@ -195,7 +257,37 @@ const styles = StyleSheet.create({
   },
   filterRow: {
     gap: spacing.sm,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm + 2,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm + 2,
+  },
+  searchInput: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 1,
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  clearBtn: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 1,
+    borderRadius: radii.lg,
+  },
+  clearText: {
+    ...typography.caption,
+    color: colors.primaryDark,
+    fontWeight: '700',
   },
   filterChip: {
     backgroundColor: colors.surface,
