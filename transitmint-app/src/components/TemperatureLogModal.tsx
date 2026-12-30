@@ -17,7 +17,7 @@ import {
   formatCurrentTime,
   TemperatureLog,
 } from '../data/mockTemperatureLogs';
-import { computeUnitStatus } from './RefrigeratorFormModal';
+import { classifyTemperature, inferRuleForUnit } from '../utils/safetyRules';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 interface TemperatureLogModalProps {
@@ -73,12 +73,8 @@ export function TemperatureLogModal({
       return;
     }
 
-    const status = computeUnitStatus(
-      tempVal,
-      selectedUnit.minSafeC,
-      selectedUnit.maxSafeC,
-      selectedUnit.doorStatus
-    );
+    const safetyRule = inferRuleForUnit(selectedUnit.name);
+    const classification = classifyTemperature(tempVal, safetyRule);
 
     onSave({
       id: `log-${Date.now()}`,
@@ -87,8 +83,8 @@ export function TemperatureLogModal({
       temperatureC: tempVal,
       recordedDate: date.trim(),
       recordedTime: time.trim(),
-      notes: notes.trim() || 'Routine temperature log.',
-      status,
+      notes: notes.trim() || `${classification.zoneLabel} (${classification.ruleLabel}).`,
+      status: classification.status,
       createdAt: Date.now(),
     });
     onClose();
