@@ -18,9 +18,10 @@ import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 interface HomeScreenProps {
   onNavigate: (tab: TabKey) => void;
+  userName?: string;
 }
 
-export function HomeScreen({ onNavigate }: HomeScreenProps): React.JSX.Element {
+export function HomeScreen({ onNavigate, userName }: HomeScreenProps): React.JSX.Element {
   const [searchQuery, setSearchQuery] = useState('');
   const [qrVisible, setQrVisible] = useState(false);
 
@@ -57,7 +58,7 @@ export function HomeScreen({ onNavigate }: HomeScreenProps): React.JSX.Element {
         keyboardShouldPersistTaps="handled"
       >
         <HeaderBar
-          name={userSummary.firstName}
+          name={userName || userSummary.firstName}
           tier={userSummary.tier}
           onPressAlerts={() => onNavigate('profile')}
         />

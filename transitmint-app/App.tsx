@@ -4,10 +4,11 @@ import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-na
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { RegisteredUser, RegisterScreen } from './src/screens/RegisterScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { colors, radii, shadow, spacing, typography } from './src/theme/tokens';
 
-type AppStage = 'splash' | 'onboarding' | 'main';
+type AppStage = 'splash' | 'onboarding' | 'register' | 'main';
 
 const TAB_PLACEHOLDERS: Record<Exclude<TabKey, 'home'>, { title: string; subtitle: string; tag: string }> = {
   passes: {
@@ -35,6 +36,7 @@ const TAB_PLACEHOLDERS: Record<Exclude<TabKey, 'home'>, { title: string; subtitl
 export default function App(): React.JSX.Element {
   const [stage, setStage] = useState<AppStage>('splash');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [user, setUser] = useState<RegisteredUser | null>(null);
 
   if (stage === 'splash') {
     return (
@@ -49,7 +51,22 @@ export default function App(): React.JSX.Element {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar style="dark" />
-        <OnboardingScreen onComplete={() => setStage('main')} />
+        <OnboardingScreen onComplete={() => setStage('register')} />
+      </SafeAreaView>
+    );
+  }
+
+  if (stage === 'register') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="dark" />
+        <RegisterScreen
+          onRegistered={(newUser) => {
+            setUser(newUser);
+            setStage('main');
+          }}
+          onContinueGuest={() => setStage('main')}
+        />
       </SafeAreaView>
     );
   }
@@ -59,22 +76,35 @@ export default function App(): React.JSX.Element {
       <StatusBar style="dark" />
       <View style={styles.body}>
         {activeTab === 'home' ? (
-          <HomeScreen onNavigate={setActiveTab} />
+          <HomeScreen onNavigate={setActiveTab} userName={user?.firstName} />
         ) : (
           <View style={styles.placeholderWrap}>
             <View style={styles.placeholderCard}>
               <Text style={styles.tag}>{TAB_PLACEHOLDERS[activeTab].tag}</Text>
               <Text style={styles.title}>{TAB_PLACEHOLDERS[activeTab].title}</Text>
-              <Text style={styles.subtitle}>{TAB_PLACEHOLDERS[activeTab].subtitle}</Text>
+              <Text style={styles.subtitle}>
+                {activeTab === 'profile' && user
+                  ? `Signed in as ${user.fullName} (${user.email}).`
+                  : TAB_PLACEHOLDERS[activeTab].subtitle}
+              </Text>
 
               {activeTab === 'profile' && (
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={styles.replayButton}
-                  onPress={() => setStage('onboarding')}
-                >
-                  <Text style={styles.replayText}>Replay Onboarding</Text>
-                </TouchableOpacity>
+                <View style={styles.profileActions}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    style={styles.replayButton}
+                    onPress={() => setStage('onboarding')}
+                  >
+                    <Text style={styles.replayText}>Replay Onboarding</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    style={styles.secondaryAction}
+                    onPress={() => setStage('register')}
+                  >
+                    <Text style={styles.secondaryActionText}>Open Registration</Text>
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
           </View>
@@ -129,9 +159,13 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
   },
-  replayButton: {
+  profileActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     marginTop: spacing.lg,
-    alignSelf: 'flex-start',
+  },
+  replayButton: {
     backgroundColor: colors.primaryDark,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 4,
@@ -140,5 +174,17 @@ const styles = StyleSheet.create({
   replayText: {
     ...typography.subhead,
     color: '#FFFFFF',
+  },
+  secondaryAction: {
+    backgroundColor: colors.mintSoft,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radii.pill,
+  },
+  secondaryActionText: {
+    ...typography.subhead,
+    color: colors.primaryDark,
   },
 });
