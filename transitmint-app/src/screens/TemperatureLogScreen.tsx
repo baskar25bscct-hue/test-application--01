@@ -9,11 +9,13 @@ import {
 } from '../data/mockRefrigerators';
 import { INITIAL_TEMP_LOGS, TemperatureLog } from '../data/mockTemperatureLogs';
 import { recordActivity } from '../services/activityLogger';
+import { DEFAULT_SAFETY_RULES, FoodSafetyRule } from '../utils/safetyRules';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 interface TemperatureLogScreenProps {
   units?: RefrigeratorUnit[];
   logs?: TemperatureLog[];
+  rules?: FoodSafetyRule[];
   onAddLog?: (log: TemperatureLog) => void;
 }
 
@@ -31,6 +33,7 @@ function getStatusColors(status: UnitStatus): { bg: string; fg: string } {
 export function TemperatureLogScreen({
   units = INITIAL_REFRIGERATORS,
   logs: controlledLogs,
+  rules = DEFAULT_SAFETY_RULES,
   onAddLog,
 }: TemperatureLogScreenProps): React.JSX.Element {
   const [localLogs, setLocalLogs] = useState<TemperatureLog[]>(INITIAL_TEMP_LOGS);
@@ -231,6 +234,7 @@ export function TemperatureLogScreen({
       <TemperatureLogModal
         visible={modalVisible}
         units={units}
+        rules={rules}
         onClose={() => setModalVisible(false)}
         onSave={handleSaveLog}
       />

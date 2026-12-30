@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  Platform,
+  SafeAreaView,
+  StatusBar as RNStatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { ActivityLogModal } from './src/components/ActivityLogModal';
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
+import { NotificationBanner } from './src/components/NotificationBanner';
 import {
   INITIAL_ALERTS,
   INITIAL_REFRIGERATORS,
@@ -19,31 +29,36 @@ import { SplashScreen } from './src/screens/SplashScreen';
 import { TemperatureHistoryScreen } from './src/screens/TemperatureHistoryScreen';
 import { TemperatureLogScreen } from './src/screens/TemperatureLogScreen';
 import { AuthSession, logoutSession } from './src/services/authService';
+import {
+  AppNotification,
+  buildNotificationFromAlert,
+} from './src/services/notificationService';
 import { getPermissionSummary, getRoleLabel, hasPermission } from './src/utils/permissions';
+import { DEFAULT_SAFETY_RULES, FoodSafetyRule } from './src/utils/safetyRules';
 import { colors, radii, shadow, spacing, typography } from './src/theme/tokens';
 
 type AppStage = 'splash' | 'onboarding' | 'login' | 'register' | 'main';
 
 const TAB_PLACEHOLDERS: Record<Exclude<TabKey, 'home'>, { title: string; subtitle: string; tag: string }> = {
   passes: {
-    tag: 'PASS STUDIO',
-    title: 'Mint & Manage Passes',
-    subtitle: 'Choose Single, Day, Weekly, or Monthly passes across Metro, Bus, and Rail with offline QR access.',
+    tag: 'TEMPERATURE LOGS',
+    title: 'Record Readings',
+    subtitle: 'Record temperatures with date, time, notes, and live risk classification.',
   },
   routes: {
-    tag: 'ROUTE PLANNER',
-    title: 'Compare Live Routes',
-    subtitle: 'Search destinations, compare fastest vs. lowest-CO₂ itineraries, and track real-time arrivals.',
+    tag: 'SAFETY RULES',
+    title: 'Food Safety Thresholds',
+    subtitle: 'Configure min, max, and warning margin thresholds per storage category.',
   },
   wallet: {
-    tag: 'TRANSIT WALLET',
-    title: 'Balance & Trip Ledger',
-    subtitle: 'Top up instantly, manage auto-reload thresholds, and review fare receipts and rewards.',
+    tag: 'HISTORY & REPORTS',
+    title: 'Trends & Exports',
+    subtitle: 'Analyze historical trends and export PDF or Excel spreadsheet reports.',
   },
   profile: {
-    tag: 'COMMUTER PROFILE',
-    title: 'Preferences & Alerts',
-    subtitle: 'Manage saved places, delay notifications, accessibility settings, and app theme.',
+    tag: 'ACCOUNT & ROLE',
+    title: 'Preferences & Access',
+    subtitle: 'Manage your session, role permissions, activity log, and onboarding.',
   },
 };
 
@@ -55,6 +70,8 @@ export default function App(): React.JSX.Element {
   const [units, setUnits] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
   const [alerts, setAlerts] = useState<TempAlert[]>(INITIAL_ALERTS);
   const [logs, setLogs] = useState<TemperatureLog[]>(INITIAL_TEMP_LOGS);
+  const [safetyRules, setSafetyRules] = useState<FoodSafetyRule[]>(DEFAULT_SAFETY_RULES);
+  const [globalNotification, setGlobalNotification] = useState<AppNotification | null>(null);
 
   const handleAddTemperatureLog = (newLog: TemperatureLog): void => {
     setLogs((prev) => [newLog, ...prev]);
@@ -84,6 +101,9 @@ export default function App(): React.JSX.Element {
         acknowledged: false,
       };
       setAlerts((prev) => [flaggedAlert, ...prev].slice(0, 10));
+
+      const notif = buildNotificationFromAlert(flaggedAlert);
+      if (notif) setGlobalNotification(notif);
     }
   };
 
@@ -165,6 +185,10 @@ export default function App(): React.JSX.Element {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
+      <NotificationBanner
+        notification={globalNotification}
+        onDismiss={() => setGlobalNotification(null)}
+      />
       <View style={styles.body}>
         {activeTab === 'home' ? (
           <RefrigeratorDashboardScreen
@@ -180,10 +204,15 @@ export default function App(): React.JSX.Element {
           <TemperatureLogScreen
             units={units}
             logs={logs}
+            rules={safetyRules}
             onAddLog={handleAddTemperatureLog}
           />
         ) : activeTab === 'routes' ? (
-          <SafetyRulesScreen role={activeRole} />
+          <SafetyRulesScreen
+            role={activeRole}
+            rules={safetyRules}
+            onRulesChange={setSafetyRules}
+          />
         ) : activeTab === 'wallet' ? (
           <TemperatureHistoryScreen units={units} logs={logs} />
         ) : (
@@ -257,6 +286,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight ?? 0 : 0,
   },
   body: {
     flex: 1,

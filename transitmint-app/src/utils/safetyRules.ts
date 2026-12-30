@@ -54,18 +54,21 @@ export const DEFAULT_SAFETY_RULES: FoodSafetyRule[] = [
   },
 ];
 
-export function inferRuleForUnit(unitName: string): FoodSafetyRule {
+export function inferRuleForUnit(
+  unitName: string,
+  rules: FoodSafetyRule[] = DEFAULT_SAFETY_RULES
+): FoodSafetyRule {
   const lower = unitName.toLowerCase();
   if (lower.includes('freez') || lower.includes('frozen')) {
-    return DEFAULT_SAFETY_RULES.find((r) => r.id === 'frozen')!;
+    return rules.find((r) => r.id === 'frozen') ?? DEFAULT_SAFETY_RULES[3];
   }
   if (lower.includes('vaccine') || lower.includes('lab') || lower.includes('med')) {
-    return DEFAULT_SAFETY_RULES.find((r) => r.id === 'vaccine')!;
+    return rules.find((r) => r.id === 'vaccine') ?? DEFAULT_SAFETY_RULES[2];
   }
   if (lower.includes('deli') || lower.includes('salad') || lower.includes('ready')) {
-    return DEFAULT_SAFETY_RULES.find((r) => r.id === 'deli')!;
+    return rules.find((r) => r.id === 'deli') ?? DEFAULT_SAFETY_RULES[1];
   }
-  return DEFAULT_SAFETY_RULES[0];
+  return rules.find((r) => r.id === 'chilled') ?? DEFAULT_SAFETY_RULES[0];
 }
 
 export function classifyTemperature(

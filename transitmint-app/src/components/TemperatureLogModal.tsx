@@ -18,13 +18,19 @@ import {
   formatCurrentTime,
   TemperatureLog,
 } from '../data/mockTemperatureLogs';
-import { classifyTemperature, inferRuleForUnit } from '../utils/safetyRules';
+import {
+  classifyTemperature,
+  DEFAULT_SAFETY_RULES,
+  FoodSafetyRule,
+  inferRuleForUnit,
+} from '../utils/safetyRules';
 import { UnsafeTempWarningBanner } from './UnsafeTempWarningBanner';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 interface TemperatureLogModalProps {
   visible: boolean;
   units: RefrigeratorUnit[];
+  rules?: FoodSafetyRule[];
   onClose: () => void;
   onSave: (log: TemperatureLog) => void;
 }
@@ -32,6 +38,7 @@ interface TemperatureLogModalProps {
 export function TemperatureLogModal({
   visible,
   units,
+  rules = DEFAULT_SAFETY_RULES,
   onClose,
   onSave,
 }: TemperatureLogModalProps): React.JSX.Element {
@@ -59,12 +66,12 @@ export function TemperatureLogModal({
     if (!selectedUnit || temperature.trim() === '') return null;
     const tempVal = Number(temperature);
     if (Number.isNaN(tempVal)) return null;
-    return classifyTemperature(tempVal, inferRuleForUnit(selectedUnit.name));
-  }, [selectedUnit, temperature]);
+    return classifyTemperature(tempVal, inferRuleForUnit(selectedUnit.name, rules));
+  }, [rules, selectedUnit, temperature]);
 
   const commitSave = (tempVal: number): void => {
     if (!selectedUnit) return;
-    const safetyRule = inferRuleForUnit(selectedUnit.name);
+    const safetyRule = inferRuleForUnit(selectedUnit.name, rules);
     const classification = classifyTemperature(tempVal, safetyRule);
 
     onSave({
@@ -103,7 +110,7 @@ export function TemperatureLogModal({
 
     const classification = classifyTemperature(
       tempVal,
-      inferRuleForUnit(selectedUnit.name)
+      inferRuleForUnit(selectedUnit.name, rules)
     );
 
     if (classification.status === 'Critical') {

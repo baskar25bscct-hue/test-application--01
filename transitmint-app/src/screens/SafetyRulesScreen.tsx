@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,13 +20,19 @@ import {
 
 interface SafetyRulesScreenProps {
   role?: UserRole;
+  rules?: FoodSafetyRule[];
+  onRulesChange?: React.Dispatch<React.SetStateAction<FoodSafetyRule[]>>;
 }
 
 export function SafetyRulesScreen({
   role = 'user',
+  rules: controlledRules,
+  onRulesChange,
 }: SafetyRulesScreenProps): React.JSX.Element {
   const canEditRules = hasPermission(role, 'edit_safety_rules');
-  const [rules, setRules] = useState<FoodSafetyRule[]>(DEFAULT_SAFETY_RULES);
+  const [localRules, setLocalRules] = useState<FoodSafetyRule[]>(DEFAULT_SAFETY_RULES);
+  const rules = controlledRules ?? localRules;
+  const setRules = onRulesChange ?? setLocalRules;
   const [testRuleId, setTestRuleId] = useState<SafetyCategory>('chilled');
   const [testTempInput, setTestTempInput] = useState('4.8');
 
@@ -34,8 +41,26 @@ export function SafetyRulesScreen({
     field: 'safeMinC' | 'safeMaxC' | 'warningMarginC',
     raw: string
   ): void => {
-    const parsed = Number(raw);
-    if (raw.trim() === '' || Number.isNaN(parsed)) return;
+    const parsed = Number(raw.trim());
+    if (raw.trim() === '' || Number.isNaN(parsed)) {
+      Alert.alert('Invalid value', 'Please enter a valid numeric threshold (°C).');
+      return;
+    }
+
+    const current = rules.find((r) => r.id === id);
+    if (!current) return;
+
+    const nextMin = field === 'safeMinC' ? parsed : current.safeMinC;
+    const nextMax = field === 'safeMaxC' ? parsed : current.safeMaxC;
+    if (nextMin >= nextMax) {
+      Alert.alert('Invalid range', 'Min safe temperature must be lower than Max safe temperature.');
+      return;
+    }
+    if (field === 'warningMarginC' && parsed < 0) {
+      Alert.alert('Invalid margin', 'Warning margin cannot be negative.');
+      return;
+    }
+
     setRules((prev) =>
       prev.map((rule) => (rule.id === id ? { ...rule, [field]: parsed } : rule))
     );
