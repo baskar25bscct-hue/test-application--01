@@ -12,6 +12,10 @@ import {
 import { RefrigeratorCard } from '../components/RefrigeratorCard';
 import { RefrigeratorFormModal } from '../components/RefrigeratorFormModal';
 import {
+  generateSimulatedReading,
+  SimulationScenario,
+} from '../services/sensorSimulator';
+import {
   INITIAL_ALERTS,
   INITIAL_REFRIGERATORS,
   RefrigeratorUnit,
@@ -35,6 +39,26 @@ export function RefrigeratorDashboardScreen({
   const [selectedUnit, setSelectedUnit] = useState<RefrigeratorUnit | null>(null);
   const [formVisible, setFormVisible] = useState(false);
   const [editingUnit, setEditingUnit] = useState<RefrigeratorUnit | null>(null);
+  const [simScenario, setSimScenario] = useState<SimulationScenario>('random');
+  const [lastSimMessage, setLastSimMessage] = useState<string | null>(null);
+
+  const handleSimulateSensor = (): void => {
+    if (units.length === 0) return;
+    const targetUnit = units[Math.floor(Math.random() * units.length)];
+    const result = generateSimulatedReading(targetUnit, simScenario);
+
+    setUnits((prev) =>
+      prev.map((u) => (u.id === result.updatedUnit.id ? result.updatedUnit : u))
+    );
+
+    if (result.alert) {
+      setAlerts((prev) => [result.alert!, ...prev].slice(0, 6));
+    }
+
+    setLastSimMessage(
+      `${result.updatedUnit.name}: ${result.updatedUnit.currentTempC.toFixed(1)}°C (${result.updatedUnit.status})`
+    );
+  };
 
   const handleSaveUnit = (saved: RefrigeratorUnit): void => {
     setUnits((prev) => {
@@ -145,6 +169,46 @@ export function RefrigeratorDashboardScreen({
             <Text style={styles.kpiValue}>{avgTemp.toFixed(1)}°C</Text>
             <Text style={styles.kpiSub}>Across all units</Text>
           </View>
+        </View>
+
+        {/* Simulated Sensor Tester */}
+        <View style={styles.simCard}>
+          <View style={styles.simHeader}>
+            <View>
+              <Text style={styles.simEyebrow}>TESTING TOOLS</Text>
+              <Text style={styles.simTitle}>Sensor Reading Simulator</Text>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.85}
+              style={styles.simBtn}
+              onPress={handleSimulateSensor}
+            >
+              <Text style={styles.simBtnText}>Simulate</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.simChips}>
+            {(['random', 'normal', 'warning', 'critical'] as SimulationScenario[]).map((sc) => {
+              const active = simScenario === sc;
+              return (
+                <TouchableOpacity
+                  key={sc}
+                  activeOpacity={0.8}
+                  style={[styles.simChip, active && styles.simChipActive]}
+                  onPress={() => setSimScenario(sc)}
+                >
+                  <Text style={[styles.simChipText, active && styles.simChipTextActive]}>
+                    {sc.charAt(0).toUpperCase() + sc.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {lastSimMessage ? (
+            <Text style={styles.simFeedback}>Last simulated: {lastSimMessage}</Text>
+          ) : null}
         </View>
 
         {/* Alerts Section */}
@@ -666,5 +730,73 @@ const styles = StyleSheet.create({
   deleteBtnText: {
     ...typography.subhead,
     color: colors.danger,
+  },
+  simCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.lg,
+    ...shadow.card,
+  },
+  simHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm + 2,
+  },
+  simEyebrow: {
+    ...typography.micro,
+    color: colors.primary,
+    marginBottom: 2,
+  },
+  simTitle: {
+    ...typography.subhead,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  simBtn: {
+    backgroundColor: colors.primaryDark,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
+    borderRadius: radii.pill,
+  },
+  simBtnText: {
+    ...typography.caption,
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  simChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+  },
+  simChip: {
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: 5,
+    borderRadius: radii.pill,
+  },
+  simChipActive: {
+    backgroundColor: colors.mintSoft,
+    borderColor: '#6EE7B7',
+  },
+  simChipText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  simChipTextActive: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+  },
+  simFeedback: {
+    ...typography.caption,
+    color: colors.primary,
+    marginTop: spacing.sm,
+    fontWeight: '600',
   },
 });
