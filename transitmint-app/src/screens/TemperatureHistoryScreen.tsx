@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { PdfReportModal } from '../components/PdfReportModal';
 import { TemperatureTrendChart } from '../components/TemperatureTrendChart';
 import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
 import {
@@ -36,6 +37,7 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+  const [reportModalVisible, setReportModalVisible] = useState(false);
 
   const todayStr = useMemo(() => formatCurrentDate(), []);
 
@@ -106,15 +108,24 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
             <Text style={styles.eyebrow}>AUDIT TRAIL</Text>
             <Text style={styles.title}>Temperature History</Text>
           </View>
-          {hasActiveFilters ? (
+          <View style={styles.headerActions}>
             <TouchableOpacity
               accessibilityRole="button"
-              style={styles.clearBtn}
-              onPress={resetFilters}
+              style={styles.pdfBtn}
+              onPress={() => setReportModalVisible(true)}
             >
-              <Text style={styles.clearText}>Clear</Text>
+              <Text style={styles.pdfText}>PDF</Text>
             </TouchableOpacity>
-          ) : null}
+            {hasActiveFilters ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.clearBtn}
+                onPress={resetFilters}
+              >
+                <Text style={styles.clearText}>Clear</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         </View>
 
         {/* Search */}
@@ -262,6 +273,12 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
           )}
         </View>
       </ScrollView>
+
+      <PdfReportModal
+        visible={reportModalVisible}
+        logs={filteredLogs}
+        onClose={() => setReportModalVisible(false)}
+      />
     </View>
   );
 }
@@ -311,6 +328,22 @@ const styles = StyleSheet.create({
   clearText: {
     ...typography.caption,
     color: colors.primaryDark,
+    fontWeight: '700',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+  },
+  pdfBtn: {
+    backgroundColor: colors.primaryDark,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+  },
+  pdfText: {
+    ...typography.caption,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   searchInput: {
