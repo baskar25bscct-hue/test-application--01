@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { TemperatureTrendChart } from '../components/TemperatureTrendChart';
 import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
 import {
   formatCurrentDate,
@@ -14,6 +15,7 @@ import {
   TemperatureLog,
 } from '../data/mockTemperatureLogs';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
+import { computeTrendSummary } from '../utils/trendAnalysis';
 
 type StatusFilter = 'All' | UnitStatus;
 type DateFilter = 'all' | 'today' | '7days';
@@ -73,6 +75,11 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
     const avg = temps.reduce((sum, t) => sum + t, 0) / temps.length;
     return { count: filteredLogs.length, min, avg, max };
   }, [filteredLogs]);
+
+  const trendSummary = useMemo(
+    () => computeTrendSummary(filteredLogs),
+    [filteredLogs]
+  );
 
   const hasActiveFilters =
     search.trim() !== '' ||
@@ -210,6 +217,11 @@ export function TemperatureHistoryScreen(): React.JSX.Element {
           <StatTile label="Avg" value={stats.avg !== null ? `${stats.avg.toFixed(1)}°` : '—'} />
           <StatTile label="Max" value={stats.max !== null ? `${stats.max.toFixed(1)}°` : '—'} />
         </View>
+
+        {/* Trend Chart & Analysis */}
+        {trendSummary ? (
+          <TemperatureTrendChart logs={filteredLogs} summary={trendSummary} />
+        ) : null}
 
         {/* History List */}
         <View style={styles.list}>
