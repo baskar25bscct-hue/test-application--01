@@ -11,7 +11,7 @@ interface BottomTabBarProps {
 
 const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: 'home', label: 'Home', icon: '⌂' },
-  { key: 'passes', label: 'Passes', icon: '▣' },
+  { key: 'passes', label: 'Logs', icon: '🌡' },
   { key: 'routes', label: 'Routes', icon: '◎' },
   { key: 'wallet', label: 'Wallet', icon: '₹' },
   { key: 'profile', label: 'Profile', icon: '●' },

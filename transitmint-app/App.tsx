@@ -8,6 +8,7 @@ import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { RefrigeratorDashboardScreen } from './src/screens/RefrigeratorDashboardScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
+import { TemperatureLogScreen } from './src/screens/TemperatureLogScreen';
 import { AuthSession, logoutSession } from './src/services/authService';
 import { colors, radii, shadow, spacing, typography } from './src/theme/tokens';
 
@@ -119,6 +120,8 @@ export default function App(): React.JSX.Element {
       <View style={styles.body}>
         {activeTab === 'home' ? (
           <RefrigeratorDashboardScreen userName={session?.user.firstName} />
+        ) : activeTab === 'passes' ? (
+          <TemperatureLogScreen />
         ) : (
           <View style={styles.placeholderWrap}>
             <View style={styles.placeholderCard}>

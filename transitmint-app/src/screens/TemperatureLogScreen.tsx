@@ -1,0 +1,261 @@
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { TemperatureLogModal } from '../components/TemperatureLogModal';
+import { INITIAL_REFRIGERATORS, UnitStatus } from '../data/mockRefrigerators';
+import { INITIAL_TEMP_LOGS, TemperatureLog } from '../data/mockTemperatureLogs';
+import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
+
+function getStatusColors(status: UnitStatus): { bg: string; fg: string } {
+  switch (status) {
+    case 'Normal':
+      return { bg: colors.mintSoft, fg: colors.success };
+    case 'Warning':
+      return { bg: colors.accentAmberTint, fg: colors.warning };
+    case 'Critical':
+      return { bg: colors.dangerTint, fg: colors.danger };
+  }
+}
+
+export function TemperatureLogScreen(): React.JSX.Element {
+  const [logs, setLogs] = useState<TemperatureLog[]>(INITIAL_TEMP_LOGS);
+  const [unitFilter, setUnitFilter] = useState<string>('all');
+  const [modalVisible, setModalVisible] = useState(false);
+
+  const filteredLogs = useMemo(() => {
+    const list =
+      unitFilter === 'all' ? logs : logs.filter((l) => l.unitId === unitFilter);
+    return [...list].sort((a, b) => b.createdAt - a.createdAt);
+  }, [logs, unitFilter]);
+
+  const handleSaveLog = (newLog: TemperatureLog): void => {
+    setLogs((prev) => [newLog, ...prev]);
+  };
+
+  return (
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.subtitle}>COLD-CHAIN RECORDS</Text>
+            <Text style={styles.title}>Temperature Logs</Text>
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            style={styles.addBtn}
+            onPress={() => setModalVisible(true)}
+          >
+            <Text style={styles.addBtnText}>+ Log Temp</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[styles.filterChip, unitFilter === 'all' && styles.filterChipActive]}
+            onPress={() => setUnitFilter('all')}
+          >
+            <Text style={[styles.filterText, unitFilter === 'all' && styles.filterTextActive]}>
+              All Units ({logs.length})
+            </Text>
+          </TouchableOpacity>
+          {INITIAL_REFRIGERATORS.map((unit) => {
+            const active = unitFilter === unit.id;
+            return (
+              <TouchableOpacity
+                key={unit.id}
+                activeOpacity={0.8}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                onPress={() => setUnitFilter(unit.id)}
+              >
+                <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                  {unit.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        <View style={styles.list}>
+          {filteredLogs.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>No logs recorded yet</Text>
+              <Text style={styles.emptySub}>Tap "+ Log Temp" to record a reading.</Text>
+            </View>
+          ) : (
+            filteredLogs.map((log) => {
+              const badge = getStatusColors(log.status);
+              return (
+                <View key={log.id} style={styles.logCard}>
+                  <View style={styles.cardTop}>
+                    <View style={styles.cardTitleWrap}>
+                      <Text style={styles.unitName}>{log.unitName}</Text>
+                      <Text style={styles.dateTime}>
+                        {log.recordedDate}  •  {log.recordedTime}
+                      </Text>
+                    </View>
+                    <View style={[styles.tempBadge, { backgroundColor: badge.bg }]}>
+                      <Text style={[styles.tempText, { color: badge.fg }]}>
+                        {log.temperatureC.toFixed(1)}°C
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.notes}>{log.notes}</Text>
+
+                  <View style={styles.cardFooter}>
+                    <Text style={[styles.statusLabel, { color: badge.fg }]}>
+                      {log.status}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </View>
+      </ScrollView>
+
+      <TemperatureLogModal
+        visible={modalVisible}
+        units={INITIAL_REFRIGERATORS}
+        onClose={() => setModalVisible(false)}
+        onSave={handleSaveLog}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  subtitle: {
+    ...typography.micro,
+    color: colors.primary,
+    marginBottom: 2,
+  },
+  title: {
+    ...typography.title,
+    color: colors.textPrimary,
+  },
+  addBtn: {
+    backgroundColor: colors.primaryDark,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.pill,
+  },
+  addBtnText: {
+    ...typography.caption,
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  filterRow: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  filterChip: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+  },
+  filterChipActive: {
+    backgroundColor: colors.primaryDark,
+    borderColor: colors.primaryDark,
+  },
+  filterText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '700',
+  },
+  filterTextActive: {
+    color: '#FFFFFF',
+  },
+  list: {
+    gap: spacing.sm + 4,
+  },
+  logCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadow.card,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  cardTitleWrap: {
+    flex: 1,
+  },
+  unitName: {
+    ...typography.heading,
+    color: colors.textPrimary,
+    marginBottom: 2,
+  },
+  dateTime: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  tempBadge: {
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: 6,
+    borderRadius: radii.md,
+  },
+  tempText: {
+    ...typography.heading,
+    fontWeight: '800',
+  },
+  notes: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  statusLabel: {
+    ...typography.micro,
+    fontWeight: '800',
+  },
+  emptyCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    ...typography.subhead,
+    color: colors.textPrimary,
+    marginBottom: 4,
+  },
+  emptySub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+});
