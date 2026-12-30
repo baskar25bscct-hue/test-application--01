@@ -9,6 +9,7 @@ import { RefrigeratorDashboardScreen } from './src/screens/RefrigeratorDashboard
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { SafetyRulesScreen } from './src/screens/SafetyRulesScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
+import { TemperatureHistoryScreen } from './src/screens/TemperatureHistoryScreen';
 import { TemperatureLogScreen } from './src/screens/TemperatureLogScreen';
 import { AuthSession, logoutSession } from './src/services/authService';
 import { colors, radii, shadow, spacing, typography } from './src/theme/tokens';
@@ -125,6 +126,8 @@ export default function App(): React.JSX.Element {
           <TemperatureLogScreen />
         ) : activeTab === 'routes' ? (
           <SafetyRulesScreen />
+        ) : activeTab === 'wallet' ? (
+          <TemperatureHistoryScreen />
         ) : (
           <View style={styles.placeholderWrap}>
             <View style={styles.placeholderCard}>

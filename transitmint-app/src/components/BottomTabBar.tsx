@@ -13,7 +13,7 @@ const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: 'home', label: 'Home', icon: '⌂' },
   { key: 'passes', label: 'Logs', icon: '🌡' },
   { key: 'routes', label: 'Rules', icon: '🛡' },
-  { key: 'wallet', label: 'Wallet', icon: '₹' },
+  { key: 'wallet', label: 'History', icon: '🕒' },
   { key: 'profile', label: 'Profile', icon: '●' },
 ];
 
