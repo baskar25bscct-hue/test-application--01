@@ -1,3 +1,4 @@
+import { UserRole } from '../utils/permissions';
 import { sanitizeEmail, sanitizePhone } from '../utils/validation';
 import { recordActivity } from './activityLogger';
 
@@ -7,7 +8,7 @@ export interface AuthUser {
   firstName: string;
   email: string;
   phone: string;
-  role: 'commuter';
+  role: UserRole;
 }
 
 export interface AuthSession {
@@ -56,19 +57,34 @@ let failedAttempts = 0;
 let lockedUntil = 0;
 
 function seedDemoAccount(): void {
-  const email = 'aarav@transitmint.app';
-  const salt = 'demo-salt-8842';
-  accounts.set(email, {
+  const adminEmail = 'aarav@transitmint.app';
+  const adminSalt = 'demo-salt-8842';
+  accounts.set(adminEmail, {
     user: {
-      id: 'usr-demo-01',
+      id: 'usr-admin-01',
       fullName: 'Aarav Nair',
       firstName: 'Aarav',
-      email,
+      email: adminEmail,
       phone: '+919876543210',
-      role: 'commuter',
+      role: 'admin',
     },
-    salt,
-    passwordHash: hashPassword('Mint@2026', salt),
+    salt: adminSalt,
+    passwordHash: hashPassword('Mint@2026', adminSalt),
+  });
+
+  const userEmail = 'priya@transitmint.app';
+  const userSalt = 'demo-salt-4410';
+  accounts.set(userEmail, {
+    user: {
+      id: 'usr-staff-02',
+      fullName: 'Priya Menon',
+      firstName: 'Priya',
+      email: userEmail,
+      phone: '+919876501234',
+      role: 'user',
+    },
+    salt: userSalt,
+    passwordHash: hashPassword('User@2026', userSalt),
   });
 }
 
@@ -118,7 +134,7 @@ export function registerAccount(input: {
     firstName: fullName.split(' ')[0] ?? fullName,
     email,
     phone: sanitizePhone(input.phone),
-    role: 'commuter',
+    role: 'user',
   };
 
   const salt = generateRandomHex(12);

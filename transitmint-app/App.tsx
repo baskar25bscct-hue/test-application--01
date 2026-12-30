@@ -13,6 +13,7 @@ import { SplashScreen } from './src/screens/SplashScreen';
 import { TemperatureHistoryScreen } from './src/screens/TemperatureHistoryScreen';
 import { TemperatureLogScreen } from './src/screens/TemperatureLogScreen';
 import { AuthSession, logoutSession } from './src/services/authService';
+import { getPermissionSummary, getRoleLabel, hasPermission } from './src/utils/permissions';
 import { colors, radii, shadow, spacing, typography } from './src/theme/tokens';
 
 type AppStage = 'splash' | 'onboarding' | 'login' | 'register' | 'main';
@@ -118,16 +119,22 @@ export default function App(): React.JSX.Element {
     );
   }
 
+  const activeRole = session?.user.role ?? 'user';
+  const canViewAudit = hasPermission(activeRole, 'view_audit_log');
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <View style={styles.body}>
         {activeTab === 'home' ? (
-          <RefrigeratorDashboardScreen userName={session?.user.firstName} />
+          <RefrigeratorDashboardScreen
+            userName={session?.user.firstName}
+            role={activeRole}
+          />
         ) : activeTab === 'passes' ? (
           <TemperatureLogScreen />
         ) : activeTab === 'routes' ? (
-          <SafetyRulesScreen />
+          <SafetyRulesScreen role={activeRole} />
         ) : activeTab === 'wallet' ? (
           <TemperatureHistoryScreen />
         ) : (
@@ -137,9 +144,9 @@ export default function App(): React.JSX.Element {
               <Text style={styles.title}>{TAB_PLACEHOLDERS[activeTab].title}</Text>
               <Text style={styles.subtitle}>
                 {activeTab === 'profile' && session
-                  ? `Signed in as ${session.user.fullName} (${session.user.email}). Session active.`
+                  ? `${session.user.fullName} (${session.user.email})\nRole: ${getRoleLabel(activeRole)}\n\n${getPermissionSummary(activeRole)}`
                   : activeTab === 'profile'
-                  ? 'Browsing as Guest. Sign in to sync your passes and wallet.'
+                  ? `Browsing as Guest (${getRoleLabel('user')}).\n\n${getPermissionSummary('user')}`
                   : TAB_PLACEHOLDERS[activeTab].subtitle}
               </Text>
 
@@ -163,13 +170,15 @@ export default function App(): React.JSX.Element {
                     </TouchableOpacity>
                   )}
 
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    style={styles.secondaryAction}
-                    onPress={() => setActivityModalVisible(true)}
-                  >
-                    <Text style={styles.secondaryActionText}>View Activity Log</Text>
-                  </TouchableOpacity>
+                  {canViewAudit ? (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      style={styles.secondaryAction}
+                      onPress={() => setActivityModalVisible(true)}
+                    >
+                      <Text style={styles.secondaryActionText}>View Activity Log</Text>
+                    </TouchableOpacity>
+                  ) : null}
 
                   <TouchableOpacity
                     activeOpacity={0.85}

@@ -29,10 +29,12 @@ import {
   TempAlert,
   UnitStatus,
 } from '../data/mockRefrigerators';
+import { getRoleLabel, hasPermission, UserRole } from '../utils/permissions';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 
 interface RefrigeratorDashboardScreenProps {
   userName?: string;
+  role?: UserRole;
 }
 
 type StatusFilter = 'All' | UnitStatus;
@@ -40,7 +42,11 @@ type DoorFilter = 'All' | 'Open' | 'Closed';
 
 export function RefrigeratorDashboardScreen({
   userName,
+  role = 'user',
 }: RefrigeratorDashboardScreenProps): React.JSX.Element {
+  const canManageUnits = hasPermission(role, 'manage_refrigerators');
+  const canDeleteUnits = hasPermission(role, 'delete_refrigerators');
+  const canSimulate = hasPermission(role, 'simulate_sensors');
   const [units, setUnits] = useState<RefrigeratorUnit[]>(INITIAL_REFRIGERATORS);
   const [alerts, setAlerts] = useState<TempAlert[]>(INITIAL_ALERTS);
   const [filter, setFilter] = useState<StatusFilter>('All');
@@ -235,7 +241,8 @@ export function RefrigeratorDashboardScreen({
           </View>
         </View>
 
-        {/* Simulated Sensor Tester */}
+        {/* Simulated Sensor Tester (Admin Only) */}
+        {canSimulate ? (
         <View style={styles.simCard}>
           <View style={styles.simHeader}>
             <View>
@@ -283,6 +290,13 @@ export function RefrigeratorDashboardScreen({
             <Text style={styles.testNotifText}>🔔 Preview Push Notification</Text>
           </TouchableOpacity>
         </View>
+        ) : (
+          <View style={styles.roleNotice}>
+            <Text style={styles.roleNoticeText}>
+              Signed in as {getRoleLabel(role)} • Read-only unit controls.
+            </Text>
+          </View>
+        )}
 
         {/* Alerts Section */}
         <View style={styles.section}>
@@ -347,14 +361,18 @@ export function RefrigeratorDashboardScreen({
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Refrigerator Units</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              activeOpacity={0.85}
-              style={styles.addBtn}
-              onPress={openAddModal}
-            >
-              <Text style={styles.addBtnText}>+ Add Unit</Text>
-            </TouchableOpacity>
+            {canManageUnits ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                activeOpacity={0.85}
+                style={styles.addBtn}
+                onPress={openAddModal}
+              >
+                <Text style={styles.addBtnText}>+ Add Unit</Text>
+              </TouchableOpacity>
+            ) : (
+              <Text style={styles.sectionCount}>View only</Text>
+            )}
           </View>
 
           <View style={styles.searchBarRow}>
@@ -461,22 +479,28 @@ export function RefrigeratorDashboardScreen({
                 ))}
               </View>
 
-              <View style={styles.modalActions}>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={styles.editBtn}
-                  onPress={() => openEditModal(selectedUnit)}
-                >
-                  <Text style={styles.editBtnText}>Edit</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={styles.deleteBtn}
-                  onPress={() => handleDeleteUnit(selectedUnit)}
-                >
-                  <Text style={styles.deleteBtnText}>Delete</Text>
-                </TouchableOpacity>
-              </View>
+              {(canManageUnits || canDeleteUnits) ? (
+                <View style={styles.modalActions}>
+                  {canManageUnits ? (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      style={styles.editBtn}
+                      onPress={() => openEditModal(selectedUnit)}
+                    >
+                      <Text style={styles.editBtnText}>Edit</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {canDeleteUnits ? (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      style={styles.deleteBtn}
+                      onPress={() => handleDeleteUnit(selectedUnit)}
+                    >
+                      <Text style={styles.deleteBtnText}>Delete</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              ) : null}
 
               <TouchableOpacity
                 activeOpacity={0.85}
@@ -954,6 +978,19 @@ const styles = StyleSheet.create({
   testNotifText: {
     ...typography.caption,
     color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  roleNotice: {
+    backgroundColor: colors.accentBlueTint,
+    borderRadius: radii.lg,
+    padding: spacing.sm + 4,
+    marginBottom: spacing.lg,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  roleNoticeText: {
+    ...typography.caption,
+    color: colors.accentBlue,
     fontWeight: '700',
   },
 });

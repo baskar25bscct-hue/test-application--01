@@ -102,8 +102,9 @@ export function LoginScreen({
           style={styles.demoBanner}
           onPress={fillDemoAccount}
         >
-          <Text style={styles.demoLabel}>DEMO ACCOUNT (TAP TO FILL)</Text>
+          <Text style={styles.demoLabel}>DEMO ADMIN ACCOUNT (TAP TO FILL)</Text>
           <Text style={styles.demoText}>aarav@transitmint.app  •  Mint@2026</Text>
+          <Text style={styles.demoSub}>Regular user: priya@transitmint.app • User@2026</Text>
         </TouchableOpacity>
 
         <View style={styles.card}>
@@ -278,6 +279,12 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.primaryDark,
     fontWeight: '700',
+  },
+  demoSub: {
+    ...typography.caption,
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
   card: {
     backgroundColor: colors.surface,

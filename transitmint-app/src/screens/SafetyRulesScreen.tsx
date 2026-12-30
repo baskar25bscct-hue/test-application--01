@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { recordActivity } from '../services/activityLogger';
+import { hasPermission, UserRole } from '../utils/permissions';
 import { colors, radii, shadow, spacing, typography } from '../theme/tokens';
 import {
   classifyTemperature,
@@ -16,7 +17,14 @@ import {
   SafetyCategory,
 } from '../utils/safetyRules';
 
-export function SafetyRulesScreen(): React.JSX.Element {
+interface SafetyRulesScreenProps {
+  role?: UserRole;
+}
+
+export function SafetyRulesScreen({
+  role = 'user',
+}: SafetyRulesScreenProps): React.JSX.Element {
+  const canEditRules = hasPermission(role, 'edit_safety_rules');
   const [rules, setRules] = useState<FoodSafetyRule[]>(DEFAULT_SAFETY_RULES);
   const [testRuleId, setTestRuleId] = useState<SafetyCategory>('chilled');
   const [testTempInput, setTestTempInput] = useState('4.8');
@@ -66,13 +74,17 @@ export function SafetyRulesScreen(): React.JSX.Element {
             <Text style={styles.eyebrow}>FOOD SAFETY ENGINE</Text>
             <Text style={styles.title}>Classification Rules</Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.resetBtn}
-            onPress={() => setRules(DEFAULT_SAFETY_RULES)}
-          >
-            <Text style={styles.resetText}>Reset</Text>
-          </TouchableOpacity>
+          {canEditRules ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={styles.resetBtn}
+              onPress={() => setRules(DEFAULT_SAFETY_RULES)}
+            >
+              <Text style={styles.resetText}>Reset</Text>
+            </TouchableOpacity>
+          ) : (
+            <Text style={styles.readOnlyTag}>Read-only</Text>
+          )}
         </View>
 
         {/* Live Tester Card */}
@@ -136,11 +148,12 @@ export function SafetyRulesScreen(): React.JSX.Element {
                   <TextInput
                     defaultValue={String(rule.safeMinC)}
                     key={`${rule.id}-min-${rule.safeMinC}`}
+                    editable={canEditRules}
                     keyboardType="numbers-and-punctuation"
                     onEndEditing={(e) =>
                       updateRuleField(rule.id, 'safeMinC', e.nativeEvent.text)
                     }
-                    style={styles.numInput}
+                    style={[styles.numInput, !canEditRules && styles.numInputDisabled]}
                   />
                 </View>
 
@@ -149,11 +162,12 @@ export function SafetyRulesScreen(): React.JSX.Element {
                   <TextInput
                     defaultValue={String(rule.safeMaxC)}
                     key={`${rule.id}-max-${rule.safeMaxC}`}
+                    editable={canEditRules}
                     keyboardType="numbers-and-punctuation"
                     onEndEditing={(e) =>
                       updateRuleField(rule.id, 'safeMaxC', e.nativeEvent.text)
                     }
-                    style={styles.numInput}
+                    style={[styles.numInput, !canEditRules && styles.numInputDisabled]}
                   />
                 </View>
 
@@ -162,11 +176,12 @@ export function SafetyRulesScreen(): React.JSX.Element {
                   <TextInput
                     defaultValue={String(rule.warningMarginC)}
                     key={`${rule.id}-warn-${rule.warningMarginC}`}
+                    editable={canEditRules}
                     keyboardType="numbers-and-punctuation"
                     onEndEditing={(e) =>
                       updateRuleField(rule.id, 'warningMarginC', e.nativeEvent.text)
                     }
-                    style={styles.numInput}
+                    style={[styles.numInput, !canEditRules && styles.numInputDisabled]}
                   />
                 </View>
               </View>
@@ -341,5 +356,13 @@ const styles = StyleSheet.create({
     ...typography.subhead,
     color: colors.textPrimary,
     textAlign: 'center',
+  },
+  numInputDisabled: {
+    opacity: 0.6,
+  },
+  readOnlyTag: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontWeight: '700',
   },
 });
